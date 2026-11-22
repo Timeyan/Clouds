@@ -1,0 +1,15 @@
+route:
+  receiver: agents
+  group_by: ["alertname", "service"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+
+receivers:
+  - name: agents
+    webhook_configs:
+      - url: http://sink:9000/alerts
+        send_resolved: true
+      # Раскомментируй, когда поднимешь n8n (или свой агент-сервис):
+      # - url: http://host.docker.internal:5678/webhook/alerts
+      #   send_resolved: true

@@ -1,0 +1,111 @@
+groups:
+  - name: shop-slo
+    rules:
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[2m])) / sum(rate(http_requests_total[2m])) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "Высокая доля 5xx на API (>5% за 2 минуты)"
+          description: "SLO по доступности нарушен. Проверь последние релизы, логи api и доступность БД/очереди."
+          runbook: docs/runbooks/platform.md
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{path="/checkout"}[2m])) by (le)) > 1
+        for: 1m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "p95 latency /checkout > 1s (SLO нарушен)"
+          description: "Проверь медленные запросы и блокировки в PostgreSQL, состояние пула соединений."
+          runbook: docs/runbooks/database.md
+
+  - name: shop-db
+    rules:
+      - alert: DBPoolSaturation
+        expr: db_pool_in_use / db_pool_size > 0.9
+        for: 1m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "Пул соединений к БД почти исчерпан (>90%)"
+          runbook: docs/runbooks/database.md
+
+      - alert: DBPoolWaiting
+        expr: db_pool_requests_waiting > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: "Запросы ждут свободное соединение к БД"
+          runbook: docs/runbooks/database.md
+
+      - alert: DBConnectionsHigh
+        expr: sum(pg_stat_database_numbackends{datname="shop"}) > 40
+        for: 2m
+        labels:
+          severity: warning
+          service: db
+        annotations:
+          summary: "Число подключений к PostgreSQL близко к max_connections (50)"
+          runbook: docs/runbooks/database.md
+
+  - name: shop-queue-cache
+    rules:
+      - alert: QueueBacklog
+        expr: orders_queue_length > 50
+        for: 1m
+        labels:
+          severity: critical
+          service: worker
+        annotations:
+          summary: "Очередь заказов растёт (>50 необработанных)"
+          description: "Воркер не успевает или упал. Проверь CPU/RAM воркера и его логи."
+          runbook: docs/runbooks/compute.md
+
+      - alert: CacheLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(cache_operation_duration_seconds_bucket[2m])) by (le)) > 0.2
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "p95 операций с Redis > 200ms (кэш/очередь деградируют)"
+          description: "Похоже на сетевую проблему между api/worker и Redis."
+          runbook: docs/runbooks/network.md
+
+  - name: shop-infra
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"api|worker|postgres|redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Компонент {{ $labels.job }} недоступен для scrape"
+          runbook: docs/runbooks/compute.md
+
+      - alert: WorkerCPUHigh
+        expr: rate(process_cpu_seconds_total{job="worker"}[1m]) > 0.8
+        for: 1m
+        labels:
+          severity: warning
+          service: worker
+        annotations:
+          summary: "Воркер потребляет >0.8 CPU-ядра sustained"
+          runbook: docs/runbooks/compute.md
+
+      - alert: WorkerMemoryHigh
+        expr: process_resident_memory_bytes{job="worker"} > 300000000
+        for: 1m
+        labels:
+          severity: warning
+          service: worker
+        annotations:
+          summary: "RSS воркера > 300 МБ (возможная утечка памяти)"
+          runbook: docs/runbooks/compute.md

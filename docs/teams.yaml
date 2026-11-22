@@ -1,0 +1,28 @@
+teams:
+  database:
+    name: Команда баз данных
+    responsibility: PostgreSQL, медленные запросы, блокировки, соединения, индексы
+    services: [db, postgres]
+    contact: "#db-oncall"
+    runbook: docs/runbooks/database.md
+
+  network:
+    name: Сетевая команда
+    responsibility: связность, задержки, прокси, доступность Redis/кэша по сети
+    services: [redis, toxiproxy, network]
+    contact: "#net-oncall"
+    runbook: docs/runbooks/network.md
+
+  compute:
+    name: Команда вычислений
+    responsibility: воркеры, CPU/RAM, падения процессов, рост очередей
+    services: [worker]
+    contact: "#compute-oncall"
+    runbook: docs/runbooks/compute.md
+
+  platform:
+    name: Платформенная команда
+    responsibility: релизы API, кодовые регрессии, конфигурации сервисов
+    services: [api]
+    contact: "#platform-oncall"
+    runbook: docs/runbooks/platform.md

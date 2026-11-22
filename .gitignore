@@ -1,0 +1,10 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# runtime artifacts
+data/*
+!data/.gitkeep
+ground_truth/
