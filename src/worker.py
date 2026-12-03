@@ -53,7 +53,7 @@ def tick(redis, pool):
     mode, _ = read_mode(redis)
 
     if mode == "crash":
-        log.error("chaos: worker crashing")
+        log.error("fatal: unhandled error, worker exiting")
         sys.stdout.flush()
         os._exit(1)
 
@@ -100,7 +100,7 @@ def tick(redis, pool):
         PROC_LAT.observe(time.perf_counter() - started)
         log.info(
             "order processed",
-            extra={"extra_fields": {"order_id": order["order_id"], "mode": mode}},
+            extra={"extra_fields": {"order_id": order["order_id"]}},
         )
     except Exception as exc:
         log.error(f"process failed: {exc}")
