@@ -133,7 +133,7 @@ async def metrics_mw(request: Request, call_next):
         duration = time.perf_counter() - started
         route = request.scope.get("route")
         path = getattr(route, "path", None) or request.url.path
-        if not path.startswith("/metrics"):
+        if not path.startswith(("/metrics", "/chaos")):
             REQS.labels(request.method, path, str(status)).inc()
             LAT.labels(path).observe(duration)
             log.info(
