@@ -133,7 +133,7 @@ async def metrics_mw(request: Request, call_next):
         duration = time.perf_counter() - started
         route = request.scope.get("route")
         path = getattr(route, "path", None) or request.url.path
-        if not path.startswith("/metrics"):
+        if not path.startswith(("/metrics", "/chaos")):
             REQS.labels(request.method, path, str(status)).inc()
             LAT.labels(path).observe(duration)
             log.info(
@@ -234,8 +234,11 @@ def product(pid: int):
 def checkout(body: CheckoutIn):
     mode = chaos_mode()
     if mode == "error_burst" and random.random() < 0.35:
-        log.error("injected checkout failure (bad deploy)")
-        raise HTTPException(500, "chaos: bad deploy")
+        log.error(
+            "checkout failed",
+            extra={"extra_fields": {"err": "internal error"}},
+        )
+        raise HTTPException(500, "internal error")
 
     try:
         with deps["pool"].connection() as conn:
@@ -250,7 +253,7 @@ def checkout(body: CheckoutIn):
     except Exception as exc:
         log.error(
             "db failure",
-            extra={"extra_fields": {"err": str(exc), "mode": mode}},
+            extra={"extra_fields": {"err": str(exc)}},
         )
         raise HTTPException(503, f"db unavailable: {type(exc).__name__}")
 

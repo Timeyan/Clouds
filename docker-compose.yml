@@ -44,7 +44,7 @@ services:
 
   api:
     <<: *py
-    command: uvicorn app:app --host 0.0.0.0 --port 8000
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --no-access-log
     environment:
       DB_DSN: postgresql://shop:shop@db:5432/shop
       REDIS_HOST: toxiproxy
